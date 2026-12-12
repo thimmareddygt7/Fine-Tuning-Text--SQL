@@ -1,0 +1,47 @@
+{
+  "README": "TEMPLATE: 6 worked examples. Write ~44 more yourself by hand (5 schemas x ~10 questions) covering row counts, missing rows, NULLs, duplicates, amount mismatches, referential integrity, date ranges, status mappings, aggregates per group. Do NOT generate them with an AI: this set must be independent of the training data.",
+  "items": [
+    {
+      "id": "etl_001",
+      "category": "row_count_reconciliation",
+      "context": "CREATE TABLE source_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nCREATE TABLE target_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nINSERT INTO source_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(3,12,75.0,'open'),(4,13,60.0,'paid'),(5,14,300.0,'open');\nINSERT INTO target_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(2,11,250.5,'paid'),(4,NULL,60.0,'paid'),(5,14,310.0,'open');",
+      "question": "Return the number of rows in source_orders and the number of rows in target_orders as two columns.",
+      "gold": "SELECT (SELECT COUNT(*) FROM source_orders), (SELECT COUNT(*) FROM target_orders);"
+    },
+    {
+      "id": "etl_002",
+      "category": "missing_records",
+      "context": "CREATE TABLE source_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nCREATE TABLE target_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nINSERT INTO source_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(3,12,75.0,'open'),(4,13,60.0,'paid'),(5,14,300.0,'open');\nINSERT INTO target_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(2,11,250.5,'paid'),(4,NULL,60.0,'paid'),(5,14,310.0,'open');",
+      "question": "List the order_id values that exist in source_orders but are missing from target_orders.",
+      "gold": "SELECT order_id FROM source_orders WHERE order_id NOT IN (SELECT order_id FROM target_orders);"
+    },
+    {
+      "id": "etl_003",
+      "category": "null_check",
+      "context": "CREATE TABLE source_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nCREATE TABLE target_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nINSERT INTO source_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(3,12,75.0,'open'),(4,13,60.0,'paid'),(5,14,300.0,'open');\nINSERT INTO target_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(2,11,250.5,'paid'),(4,NULL,60.0,'paid'),(5,14,310.0,'open');",
+      "question": "How many rows in target_orders have a NULL customer_id?",
+      "gold": "SELECT COUNT(*) FROM target_orders WHERE customer_id IS NULL;"
+    },
+    {
+      "id": "etl_004",
+      "category": "duplicate_detection",
+      "context": "CREATE TABLE source_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nCREATE TABLE target_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nINSERT INTO source_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(3,12,75.0,'open'),(4,13,60.0,'paid'),(5,14,300.0,'open');\nINSERT INTO target_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(2,11,250.5,'paid'),(4,NULL,60.0,'paid'),(5,14,310.0,'open');",
+      "question": "Find the order_id values that appear more than once in target_orders.",
+      "gold": "SELECT order_id FROM target_orders GROUP BY order_id HAVING COUNT(*) > 1;"
+    },
+    {
+      "id": "etl_005",
+      "category": "amount_mismatch",
+      "context": "CREATE TABLE source_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nCREATE TABLE target_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nINSERT INTO source_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(3,12,75.0,'open'),(4,13,60.0,'paid'),(5,14,300.0,'open');\nINSERT INTO target_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(2,11,250.5,'paid'),(4,NULL,60.0,'paid'),(5,14,310.0,'open');",
+      "question": "List the order_id values where the amount in source_orders differs from the amount in target_orders.",
+      "gold": "SELECT s.order_id FROM source_orders s JOIN target_orders t ON s.order_id = t.order_id WHERE s.amount <> t.amount;"
+    },
+    {
+      "id": "etl_006",
+      "category": "referential_integrity",
+      "context": "CREATE TABLE customers (customer_id INT, name TEXT);\nCREATE TABLE orders (order_id INT, customer_id INT, amount REAL);\nINSERT INTO customers VALUES (10,'Asha'),(11,'Ben'),(12,'Chen');\nINSERT INTO orders VALUES (1,10,100.0),(2,11,250.5),(3,99,75.0),(4,12,60.0),(5,98,300.0);",
+      "question": "List the order_id values of orders whose customer_id does not exist in the customers table.",
+      "gold": "SELECT order_id FROM orders WHERE customer_id NOT IN (SELECT customer_id FROM customers);"
+    }
+  ]
+}
