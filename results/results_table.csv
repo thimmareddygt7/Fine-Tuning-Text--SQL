@@ -1,0 +1,10 @@
+system,test_set,exec_accuracy,ci95,valid_rate,n,sec
+zero_shot,in_distribution,0.565,"[0.5026, 0.6255]",0.841,246,54.4
+zero_shot,unseen_domains,0.648,"[0.5878, 0.7029]",0.912,261,51.2
+zero_shot,etl_validation,0.7,"[0.5625, 0.809]",0.9,50,6.8
+three_shot,in_distribution,0.646,"[0.5848, 0.7034]",0.866,246,83.1
+three_shot,unseen_domains,0.636,"[0.5761, 0.692]",0.862,261,80.8
+three_shot,etl_validation,0.66,"[0.5215, 0.7756]",0.92,50,11.2
+finetuned,in_distribution,0.687,"[0.6265, 0.7417]",0.911,246,55.0
+finetuned,unseen_domains,0.77,"[0.7154, 0.817]",0.969,261,54.8
+finetuned,etl_validation,0.68,"[0.5419, 0.7924]",0.9,50,7.1

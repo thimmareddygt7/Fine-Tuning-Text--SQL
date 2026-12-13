@@ -1,0 +1,13 @@
+.git/
+.github/
+.venv/
+__pycache__/
+*.pyc
+data/
+notebooks/
+results/
+tests/
+notes.md
+*.md
+.env
+

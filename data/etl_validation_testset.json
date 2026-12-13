@@ -1,0 +1,355 @@
+{
+  "README": "50 items over 5 schemas (orders src/tgt, customers/orders, employees src/tgt, events, ticket status mapping). Items etl_001-006 are original; etl_007-050 were drafted with AI assistance, so review/edit by hand if independence from model-generated data is required. Gold queries verified to execute in SQLite.",
+  "items": [
+    {
+      "id": "etl_001",
+      "category": "row_count_reconciliation",
+      "context": "CREATE TABLE source_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nCREATE TABLE target_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nINSERT INTO source_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(3,12,75.0,'open'),(4,13,60.0,'paid'),(5,14,300.0,'open');\nINSERT INTO target_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(2,11,250.5,'paid'),(4,NULL,60.0,'paid'),(5,14,310.0,'open');",
+      "question": "Return the number of rows in source_orders and the number of rows in target_orders as two columns.",
+      "gold": "SELECT (SELECT COUNT(*) FROM source_orders), (SELECT COUNT(*) FROM target_orders);"
+    },
+    {
+      "id": "etl_002",
+      "category": "missing_records",
+      "context": "CREATE TABLE source_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nCREATE TABLE target_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nINSERT INTO source_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(3,12,75.0,'open'),(4,13,60.0,'paid'),(5,14,300.0,'open');\nINSERT INTO target_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(2,11,250.5,'paid'),(4,NULL,60.0,'paid'),(5,14,310.0,'open');",
+      "question": "List the order_id values that exist in source_orders but are missing from target_orders.",
+      "gold": "SELECT order_id FROM source_orders WHERE order_id NOT IN (SELECT order_id FROM target_orders);"
+    },
+    {
+      "id": "etl_003",
+      "category": "null_check",
+      "context": "CREATE TABLE source_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nCREATE TABLE target_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nINSERT INTO source_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(3,12,75.0,'open'),(4,13,60.0,'paid'),(5,14,300.0,'open');\nINSERT INTO target_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(2,11,250.5,'paid'),(4,NULL,60.0,'paid'),(5,14,310.0,'open');",
+      "question": "How many rows in target_orders have a NULL customer_id?",
+      "gold": "SELECT COUNT(*) FROM target_orders WHERE customer_id IS NULL;"
+    },
+    {
+      "id": "etl_004",
+      "category": "duplicate_detection",
+      "context": "CREATE TABLE source_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nCREATE TABLE target_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nINSERT INTO source_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(3,12,75.0,'open'),(4,13,60.0,'paid'),(5,14,300.0,'open');\nINSERT INTO target_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(2,11,250.5,'paid'),(4,NULL,60.0,'paid'),(5,14,310.0,'open');",
+      "question": "Find the order_id values that appear more than once in target_orders.",
+      "gold": "SELECT order_id FROM target_orders GROUP BY order_id HAVING COUNT(*) > 1;"
+    },
+    {
+      "id": "etl_005",
+      "category": "amount_mismatch",
+      "context": "CREATE TABLE source_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nCREATE TABLE target_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nINSERT INTO source_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(3,12,75.0,'open'),(4,13,60.0,'paid'),(5,14,300.0,'open');\nINSERT INTO target_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(2,11,250.5,'paid'),(4,NULL,60.0,'paid'),(5,14,310.0,'open');",
+      "question": "List the order_id values where the amount in source_orders differs from the amount in target_orders.",
+      "gold": "SELECT s.order_id FROM source_orders s JOIN target_orders t ON s.order_id = t.order_id WHERE s.amount <> t.amount;"
+    },
+    {
+      "id": "etl_006",
+      "category": "referential_integrity",
+      "context": "CREATE TABLE customers (customer_id INT, name TEXT);\nCREATE TABLE orders (order_id INT, customer_id INT, amount REAL);\nINSERT INTO customers VALUES (10,'Asha'),(11,'Ben'),(12,'Chen');\nINSERT INTO orders VALUES (1,10,100.0),(2,11,250.5),(3,99,75.0),(4,12,60.0),(5,98,300.0);",
+      "question": "List the order_id values of orders whose customer_id does not exist in the customers table.",
+      "gold": "SELECT order_id FROM orders WHERE customer_id NOT IN (SELECT customer_id FROM customers);"
+    },
+    {
+      "id": "etl_007",
+      "category": "aggregate_reconciliation",
+      "context": "CREATE TABLE source_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nCREATE TABLE target_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nINSERT INTO source_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(3,12,75.0,'open'),(4,13,60.0,'paid'),(5,14,300.0,'open');\nINSERT INTO target_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(2,11,250.5,'paid'),(4,NULL,60.0,'paid'),(5,14,310.0,'open');",
+      "question": "Return the total amount in source_orders minus the total amount in target_orders.",
+      "gold": "SELECT (SELECT SUM(amount) FROM source_orders) - (SELECT SUM(amount) FROM target_orders);"
+    },
+    {
+      "id": "etl_008",
+      "category": "duplicate_detection",
+      "context": "CREATE TABLE source_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nCREATE TABLE target_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nINSERT INTO source_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(3,12,75.0,'open'),(4,13,60.0,'paid'),(5,14,300.0,'open');\nINSERT INTO target_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(2,11,250.5,'paid'),(4,NULL,60.0,'paid'),(5,14,310.0,'open');",
+      "question": "How many distinct order_id values are in target_orders?",
+      "gold": "SELECT COUNT(DISTINCT order_id) FROM target_orders;"
+    },
+    {
+      "id": "etl_009",
+      "category": "null_mismatch",
+      "context": "CREATE TABLE source_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nCREATE TABLE target_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nINSERT INTO source_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(3,12,75.0,'open'),(4,13,60.0,'paid'),(5,14,300.0,'open');\nINSERT INTO target_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(2,11,250.5,'paid'),(4,NULL,60.0,'paid'),(5,14,310.0,'open');",
+      "question": "List the order_id values where the customer_id in source_orders differs from the customer_id in target_orders, treating NULL as a difference.",
+      "gold": "SELECT s.order_id FROM source_orders s JOIN target_orders t ON s.order_id = t.order_id WHERE s.customer_id IS NOT t.customer_id;"
+    },
+    {
+      "id": "etl_010",
+      "category": "aggregate_per_group",
+      "context": "CREATE TABLE source_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nCREATE TABLE target_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nINSERT INTO source_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(3,12,75.0,'open'),(4,13,60.0,'paid'),(5,14,300.0,'open');\nINSERT INTO target_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(2,11,250.5,'paid'),(4,NULL,60.0,'paid'),(5,14,310.0,'open');",
+      "question": "For source_orders, return each status and the number of rows with that status, ordered by status.",
+      "gold": "SELECT status, COUNT(*) FROM source_orders GROUP BY status ORDER BY status;"
+    },
+    {
+      "id": "etl_011",
+      "category": "extra_records",
+      "context": "CREATE TABLE source_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nCREATE TABLE target_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nINSERT INTO source_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(3,12,75.0,'open'),(4,13,60.0,'paid'),(5,14,300.0,'open');\nINSERT INTO target_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(2,11,250.5,'paid'),(4,NULL,60.0,'paid'),(5,14,310.0,'open');",
+      "question": "List the order_id values that exist in target_orders but not in source_orders.",
+      "gold": "SELECT order_id FROM target_orders WHERE order_id NOT IN (SELECT order_id FROM source_orders);"
+    },
+    {
+      "id": "etl_012",
+      "category": "aggregate_per_group",
+      "context": "CREATE TABLE source_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nCREATE TABLE target_orders (order_id INT, customer_id INT, amount REAL, status TEXT);\nINSERT INTO source_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(3,12,75.0,'open'),(4,13,60.0,'paid'),(5,14,300.0,'open');\nINSERT INTO target_orders VALUES (1,10,100.0,'paid'),(2,11,250.5,'paid'),(2,11,250.5,'paid'),(4,NULL,60.0,'paid'),(5,14,310.0,'open');",
+      "question": "Return the total amount of rows with status 'open' in target_orders.",
+      "gold": "SELECT SUM(amount) FROM target_orders WHERE status = 'open';"
+    },
+    {
+      "id": "etl_013",
+      "category": "referential_integrity",
+      "context": "CREATE TABLE customers (customer_id INT, name TEXT);\nCREATE TABLE orders (order_id INT, customer_id INT, amount REAL);\nINSERT INTO customers VALUES (10,'Asha'),(11,'Ben'),(12,'Chen');\nINSERT INTO orders VALUES (1,10,100.0),(2,11,250.5),(3,99,75.0),(4,12,60.0),(5,98,300.0);",
+      "question": "How many orders have a customer_id that does not exist in customers?",
+      "gold": "SELECT COUNT(*) FROM orders WHERE customer_id NOT IN (SELECT customer_id FROM customers);"
+    },
+    {
+      "id": "etl_014",
+      "category": "referential_integrity",
+      "context": "CREATE TABLE customers (customer_id INT, name TEXT);\nCREATE TABLE orders (order_id INT, customer_id INT, amount REAL);\nINSERT INTO customers VALUES (10,'Asha'),(11,'Ben'),(12,'Chen');\nINSERT INTO orders VALUES (1,10,100.0),(2,11,250.5),(3,99,75.0),(4,12,60.0),(5,98,300.0);",
+      "question": "List the distinct orphan customer_id values in orders (not present in customers), in ascending order.",
+      "gold": "SELECT DISTINCT customer_id FROM orders WHERE customer_id NOT IN (SELECT customer_id FROM customers) ORDER BY customer_id;"
+    },
+    {
+      "id": "etl_015",
+      "category": "referential_integrity",
+      "context": "CREATE TABLE customers (customer_id INT, name TEXT);\nCREATE TABLE orders (order_id INT, customer_id INT, amount REAL);\nINSERT INTO customers VALUES (10,'Asha'),(11,'Ben'),(12,'Chen');\nINSERT INTO orders VALUES (1,10,100.0),(2,11,250.5),(3,99,75.0),(4,12,60.0),(5,98,300.0);",
+      "question": "Return the total amount of orders whose customer_id does not exist in customers.",
+      "gold": "SELECT SUM(amount) FROM orders WHERE customer_id NOT IN (SELECT customer_id FROM customers);"
+    },
+    {
+      "id": "etl_016",
+      "category": "aggregate_per_group",
+      "context": "CREATE TABLE customers (customer_id INT, name TEXT);\nCREATE TABLE orders (order_id INT, customer_id INT, amount REAL);\nINSERT INTO customers VALUES (10,'Asha'),(11,'Ben'),(12,'Chen');\nINSERT INTO orders VALUES (1,10,100.0),(2,11,250.5),(3,99,75.0),(4,12,60.0),(5,98,300.0);",
+      "question": "Return each customer name and the total order amount for that customer, only for customers who have orders, ordered by name.",
+      "gold": "SELECT c.name, SUM(o.amount) FROM customers c JOIN orders o ON c.customer_id = o.customer_id GROUP BY c.name ORDER BY c.name;"
+    },
+    {
+      "id": "etl_017",
+      "category": "aggregate_per_group",
+      "context": "CREATE TABLE customers (customer_id INT, name TEXT);\nCREATE TABLE orders (order_id INT, customer_id INT, amount REAL);\nINSERT INTO customers VALUES (10,'Asha'),(11,'Ben'),(12,'Chen');\nINSERT INTO orders VALUES (1,10,100.0),(2,11,250.5),(3,99,75.0),(4,12,60.0),(5,98,300.0);",
+      "question": "Return each customer name with their number of orders (0 if none), ordered by name.",
+      "gold": "SELECT c.name, COUNT(o.order_id) FROM customers c LEFT JOIN orders o ON c.customer_id = o.customer_id GROUP BY c.customer_id, c.name ORDER BY c.name;"
+    },
+    {
+      "id": "etl_018",
+      "category": "row_count_reconciliation",
+      "context": "CREATE TABLE customers (customer_id INT, name TEXT);\nCREATE TABLE orders (order_id INT, customer_id INT, amount REAL);\nINSERT INTO customers VALUES (10,'Asha'),(11,'Ben'),(12,'Chen');\nINSERT INTO orders VALUES (1,10,100.0),(2,11,250.5),(3,99,75.0),(4,12,60.0),(5,98,300.0);",
+      "question": "How many distinct customer_id values appear in orders?",
+      "gold": "SELECT COUNT(DISTINCT customer_id) FROM orders;"
+    },
+    {
+      "id": "etl_019",
+      "category": "aggregate",
+      "context": "CREATE TABLE customers (customer_id INT, name TEXT);\nCREATE TABLE orders (order_id INT, customer_id INT, amount REAL);\nINSERT INTO customers VALUES (10,'Asha'),(11,'Ben'),(12,'Chen');\nINSERT INTO orders VALUES (1,10,100.0),(2,11,250.5),(3,99,75.0),(4,12,60.0),(5,98,300.0);",
+      "question": "Return the name of the existing customer who has the single largest order amount.",
+      "gold": "SELECT c.name FROM customers c JOIN orders o ON c.customer_id = o.customer_id ORDER BY o.amount DESC LIMIT 1;"
+    },
+    {
+      "id": "etl_020",
+      "category": "aggregate",
+      "context": "CREATE TABLE customers (customer_id INT, name TEXT);\nCREATE TABLE orders (order_id INT, customer_id INT, amount REAL);\nINSERT INTO customers VALUES (10,'Asha'),(11,'Ben'),(12,'Chen');\nINSERT INTO orders VALUES (1,10,100.0),(2,11,250.5),(3,99,75.0),(4,12,60.0),(5,98,300.0);",
+      "question": "Return the average amount across all rows in orders.",
+      "gold": "SELECT AVG(amount) FROM orders;"
+    },
+    {
+      "id": "etl_021",
+      "category": "row_count_reconciliation",
+      "context": "CREATE TABLE src_employees (emp_id INT, name TEXT, dept_id INT, salary INT);\nCREATE TABLE tgt_employees (emp_id INT, name TEXT, dept_id INT, salary INT);\nINSERT INTO src_employees VALUES (1,'Ana',1,50000),(2,'Bo',1,52000),(3,'Cy',2,61000),(4,'Di',2,58000),(5,'Eli',3,70000),(6,'Fay',3,72000);\nINSERT INTO tgt_employees VALUES (1,'Ana',1,50000),(2,'Bo',1,52000),(3,'Cy',2,61500),(4,'Di',NULL,58000),(5,'Eli',3,70000),(5,'Eli',3,70000),(7,'Gus',3,65000);",
+      "question": "Return the number of rows in src_employees and the number of rows in tgt_employees as two columns.",
+      "gold": "SELECT (SELECT COUNT(*) FROM src_employees), (SELECT COUNT(*) FROM tgt_employees);"
+    },
+    {
+      "id": "etl_022",
+      "category": "missing_records",
+      "context": "CREATE TABLE src_employees (emp_id INT, name TEXT, dept_id INT, salary INT);\nCREATE TABLE tgt_employees (emp_id INT, name TEXT, dept_id INT, salary INT);\nINSERT INTO src_employees VALUES (1,'Ana',1,50000),(2,'Bo',1,52000),(3,'Cy',2,61000),(4,'Di',2,58000),(5,'Eli',3,70000),(6,'Fay',3,72000);\nINSERT INTO tgt_employees VALUES (1,'Ana',1,50000),(2,'Bo',1,52000),(3,'Cy',2,61500),(4,'Di',NULL,58000),(5,'Eli',3,70000),(5,'Eli',3,70000),(7,'Gus',3,65000);",
+      "question": "List the emp_id values in src_employees that are missing from tgt_employees.",
+      "gold": "SELECT emp_id FROM src_employees WHERE emp_id NOT IN (SELECT emp_id FROM tgt_employees);"
+    },
+    {
+      "id": "etl_023",
+      "category": "extra_records",
+      "context": "CREATE TABLE src_employees (emp_id INT, name TEXT, dept_id INT, salary INT);\nCREATE TABLE tgt_employees (emp_id INT, name TEXT, dept_id INT, salary INT);\nINSERT INTO src_employees VALUES (1,'Ana',1,50000),(2,'Bo',1,52000),(3,'Cy',2,61000),(4,'Di',2,58000),(5,'Eli',3,70000),(6,'Fay',3,72000);\nINSERT INTO tgt_employees VALUES (1,'Ana',1,50000),(2,'Bo',1,52000),(3,'Cy',2,61500),(4,'Di',NULL,58000),(5,'Eli',3,70000),(5,'Eli',3,70000),(7,'Gus',3,65000);",
+      "question": "List the emp_id values in tgt_employees that do not exist in src_employees.",
+      "gold": "SELECT emp_id FROM tgt_employees WHERE emp_id NOT IN (SELECT emp_id FROM src_employees);"
+    },
+    {
+      "id": "etl_024",
+      "category": "duplicate_detection",
+      "context": "CREATE TABLE src_employees (emp_id INT, name TEXT, dept_id INT, salary INT);\nCREATE TABLE tgt_employees (emp_id INT, name TEXT, dept_id INT, salary INT);\nINSERT INTO src_employees VALUES (1,'Ana',1,50000),(2,'Bo',1,52000),(3,'Cy',2,61000),(4,'Di',2,58000),(5,'Eli',3,70000),(6,'Fay',3,72000);\nINSERT INTO tgt_employees VALUES (1,'Ana',1,50000),(2,'Bo',1,52000),(3,'Cy',2,61500),(4,'Di',NULL,58000),(5,'Eli',3,70000),(5,'Eli',3,70000),(7,'Gus',3,65000);",
+      "question": "List the emp_id values that appear more than once in tgt_employees.",
+      "gold": "SELECT emp_id FROM tgt_employees GROUP BY emp_id HAVING COUNT(*) > 1;"
+    },
+    {
+      "id": "etl_025",
+      "category": "null_check",
+      "context": "CREATE TABLE src_employees (emp_id INT, name TEXT, dept_id INT, salary INT);\nCREATE TABLE tgt_employees (emp_id INT, name TEXT, dept_id INT, salary INT);\nINSERT INTO src_employees VALUES (1,'Ana',1,50000),(2,'Bo',1,52000),(3,'Cy',2,61000),(4,'Di',2,58000),(5,'Eli',3,70000),(6,'Fay',3,72000);\nINSERT INTO tgt_employees VALUES (1,'Ana',1,50000),(2,'Bo',1,52000),(3,'Cy',2,61500),(4,'Di',NULL,58000),(5,'Eli',3,70000),(5,'Eli',3,70000),(7,'Gus',3,65000);",
+      "question": "How many rows in tgt_employees have a NULL dept_id?",
+      "gold": "SELECT COUNT(*) FROM tgt_employees WHERE dept_id IS NULL;"
+    },
+    {
+      "id": "etl_026",
+      "category": "amount_mismatch",
+      "context": "CREATE TABLE src_employees (emp_id INT, name TEXT, dept_id INT, salary INT);\nCREATE TABLE tgt_employees (emp_id INT, name TEXT, dept_id INT, salary INT);\nINSERT INTO src_employees VALUES (1,'Ana',1,50000),(2,'Bo',1,52000),(3,'Cy',2,61000),(4,'Di',2,58000),(5,'Eli',3,70000),(6,'Fay',3,72000);\nINSERT INTO tgt_employees VALUES (1,'Ana',1,50000),(2,'Bo',1,52000),(3,'Cy',2,61500),(4,'Di',NULL,58000),(5,'Eli',3,70000),(5,'Eli',3,70000),(7,'Gus',3,65000);",
+      "question": "List the emp_id values where the salary differs between src_employees and tgt_employees.",
+      "gold": "SELECT DISTINCT s.emp_id FROM src_employees s JOIN tgt_employees t ON s.emp_id = t.emp_id WHERE s.salary <> t.salary;"
+    },
+    {
+      "id": "etl_027",
+      "category": "aggregate_per_group",
+      "context": "CREATE TABLE src_employees (emp_id INT, name TEXT, dept_id INT, salary INT);\nCREATE TABLE tgt_employees (emp_id INT, name TEXT, dept_id INT, salary INT);\nINSERT INTO src_employees VALUES (1,'Ana',1,50000),(2,'Bo',1,52000),(3,'Cy',2,61000),(4,'Di',2,58000),(5,'Eli',3,70000),(6,'Fay',3,72000);\nINSERT INTO tgt_employees VALUES (1,'Ana',1,50000),(2,'Bo',1,52000),(3,'Cy',2,61500),(4,'Di',NULL,58000),(5,'Eli',3,70000),(5,'Eli',3,70000),(7,'Gus',3,65000);",
+      "question": "In src_employees, return each dept_id and its total salary, ordered by dept_id.",
+      "gold": "SELECT dept_id, SUM(salary) FROM src_employees GROUP BY dept_id ORDER BY dept_id;"
+    },
+    {
+      "id": "etl_028",
+      "category": "aggregate_per_group",
+      "context": "CREATE TABLE src_employees (emp_id INT, name TEXT, dept_id INT, salary INT);\nCREATE TABLE tgt_employees (emp_id INT, name TEXT, dept_id INT, salary INT);\nINSERT INTO src_employees VALUES (1,'Ana',1,50000),(2,'Bo',1,52000),(3,'Cy',2,61000),(4,'Di',2,58000),(5,'Eli',3,70000),(6,'Fay',3,72000);\nINSERT INTO tgt_employees VALUES (1,'Ana',1,50000),(2,'Bo',1,52000),(3,'Cy',2,61500),(4,'Di',NULL,58000),(5,'Eli',3,70000),(5,'Eli',3,70000),(7,'Gus',3,65000);",
+      "question": "In tgt_employees, return each non-NULL dept_id and its total salary (counting every row), ordered by dept_id.",
+      "gold": "SELECT dept_id, SUM(salary) FROM tgt_employees WHERE dept_id IS NOT NULL GROUP BY dept_id ORDER BY dept_id;"
+    },
+    {
+      "id": "etl_029",
+      "category": "duplicate_detection",
+      "context": "CREATE TABLE src_employees (emp_id INT, name TEXT, dept_id INT, salary INT);\nCREATE TABLE tgt_employees (emp_id INT, name TEXT, dept_id INT, salary INT);\nINSERT INTO src_employees VALUES (1,'Ana',1,50000),(2,'Bo',1,52000),(3,'Cy',2,61000),(4,'Di',2,58000),(5,'Eli',3,70000),(6,'Fay',3,72000);\nINSERT INTO tgt_employees VALUES (1,'Ana',1,50000),(2,'Bo',1,52000),(3,'Cy',2,61500),(4,'Di',NULL,58000),(5,'Eli',3,70000),(5,'Eli',3,70000),(7,'Gus',3,65000);",
+      "question": "How many distinct emp_id values are in tgt_employees?",
+      "gold": "SELECT COUNT(DISTINCT emp_id) FROM tgt_employees;"
+    },
+    {
+      "id": "etl_030",
+      "category": "aggregate",
+      "context": "CREATE TABLE src_employees (emp_id INT, name TEXT, dept_id INT, salary INT);\nCREATE TABLE tgt_employees (emp_id INT, name TEXT, dept_id INT, salary INT);\nINSERT INTO src_employees VALUES (1,'Ana',1,50000),(2,'Bo',1,52000),(3,'Cy',2,61000),(4,'Di',2,58000),(5,'Eli',3,70000),(6,'Fay',3,72000);\nINSERT INTO tgt_employees VALUES (1,'Ana',1,50000),(2,'Bo',1,52000),(3,'Cy',2,61500),(4,'Di',NULL,58000),(5,'Eli',3,70000),(5,'Eli',3,70000),(7,'Gus',3,65000);",
+      "question": "Return the name of the highest-paid employee in src_employees.",
+      "gold": "SELECT name FROM src_employees ORDER BY salary DESC LIMIT 1;"
+    },
+    {
+      "id": "etl_031",
+      "category": "date_range",
+      "context": "CREATE TABLE events (event_id INT, user_id INT, event_date TEXT, event_type TEXT);\nINSERT INTO events VALUES (1,1,'2024-01-05','login'),(2,1,'2024-01-06','purchase'),(3,2,'2023-12-31','login'),(4,2,'2024-02-10','login'),(5,3,'2024-03-01','purchase'),(6,3,'2025-01-01','login'),(7,4,NULL,'login'),(8,4,'2024-01-15','logout');",
+      "question": "List the event_id values whose event_date falls outside calendar year 2024 (ignore NULL dates), in ascending order.",
+      "gold": "SELECT event_id FROM events WHERE event_date < '2024-01-01' OR event_date > '2024-12-31' ORDER BY event_id;"
+    },
+    {
+      "id": "etl_032",
+      "category": "null_check",
+      "context": "CREATE TABLE events (event_id INT, user_id INT, event_date TEXT, event_type TEXT);\nINSERT INTO events VALUES (1,1,'2024-01-05','login'),(2,1,'2024-01-06','purchase'),(3,2,'2023-12-31','login'),(4,2,'2024-02-10','login'),(5,3,'2024-03-01','purchase'),(6,3,'2025-01-01','login'),(7,4,NULL,'login'),(8,4,'2024-01-15','logout');",
+      "question": "How many events have a NULL event_date?",
+      "gold": "SELECT COUNT(*) FROM events WHERE event_date IS NULL;"
+    },
+    {
+      "id": "etl_033",
+      "category": "date_range",
+      "context": "CREATE TABLE events (event_id INT, user_id INT, event_date TEXT, event_type TEXT);\nINSERT INTO events VALUES (1,1,'2024-01-05','login'),(2,1,'2024-01-06','purchase'),(3,2,'2023-12-31','login'),(4,2,'2024-02-10','login'),(5,3,'2024-03-01','purchase'),(6,3,'2025-01-01','login'),(7,4,NULL,'login'),(8,4,'2024-01-15','logout');",
+      "question": "Return the earliest and the latest event_date in the events table as two columns.",
+      "gold": "SELECT MIN(event_date), MAX(event_date) FROM events;"
+    },
+    {
+      "id": "etl_034",
+      "category": "aggregate_per_group",
+      "context": "CREATE TABLE events (event_id INT, user_id INT, event_date TEXT, event_type TEXT);\nINSERT INTO events VALUES (1,1,'2024-01-05','login'),(2,1,'2024-01-06','purchase'),(3,2,'2023-12-31','login'),(4,2,'2024-02-10','login'),(5,3,'2024-03-01','purchase'),(6,3,'2025-01-01','login'),(7,4,NULL,'login'),(8,4,'2024-01-15','logout');",
+      "question": "Return each event_type and its number of events, ordered by event_type.",
+      "gold": "SELECT event_type, COUNT(*) FROM events GROUP BY event_type ORDER BY event_type;"
+    },
+    {
+      "id": "etl_035",
+      "category": "aggregate",
+      "context": "CREATE TABLE events (event_id INT, user_id INT, event_date TEXT, event_type TEXT);\nINSERT INTO events VALUES (1,1,'2024-01-05','login'),(2,1,'2024-01-06','purchase'),(3,2,'2023-12-31','login'),(4,2,'2024-02-10','login'),(5,3,'2024-03-01','purchase'),(6,3,'2025-01-01','login'),(7,4,NULL,'login'),(8,4,'2024-01-15','logout');",
+      "question": "How many distinct users have at least one 'purchase' event?",
+      "gold": "SELECT COUNT(DISTINCT user_id) FROM events WHERE event_type = 'purchase';"
+    },
+    {
+      "id": "etl_036",
+      "category": "date_range",
+      "context": "CREATE TABLE events (event_id INT, user_id INT, event_date TEXT, event_type TEXT);\nINSERT INTO events VALUES (1,1,'2024-01-05','login'),(2,1,'2024-01-06','purchase'),(3,2,'2023-12-31','login'),(4,2,'2024-02-10','login'),(5,3,'2024-03-01','purchase'),(6,3,'2025-01-01','login'),(7,4,NULL,'login'),(8,4,'2024-01-15','logout');",
+      "question": "List the event_id values of events that occurred in January 2024, in ascending order.",
+      "gold": "SELECT event_id FROM events WHERE event_date BETWEEN '2024-01-01' AND '2024-01-31' ORDER BY event_id;"
+    },
+    {
+      "id": "etl_037",
+      "category": "aggregate_per_group",
+      "context": "CREATE TABLE events (event_id INT, user_id INT, event_date TEXT, event_type TEXT);\nINSERT INTO events VALUES (1,1,'2024-01-05','login'),(2,1,'2024-01-06','purchase'),(3,2,'2023-12-31','login'),(4,2,'2024-02-10','login'),(5,3,'2024-03-01','purchase'),(6,3,'2025-01-01','login'),(7,4,NULL,'login'),(8,4,'2024-01-15','logout');",
+      "question": "Return each user_id and their earliest non-NULL event_date, ordered by user_id.",
+      "gold": "SELECT user_id, MIN(event_date) FROM events GROUP BY user_id ORDER BY user_id;"
+    },
+    {
+      "id": "etl_038",
+      "category": "null_check",
+      "context": "CREATE TABLE events (event_id INT, user_id INT, event_date TEXT, event_type TEXT);\nINSERT INTO events VALUES (1,1,'2024-01-05','login'),(2,1,'2024-01-06','purchase'),(3,2,'2023-12-31','login'),(4,2,'2024-02-10','login'),(5,3,'2024-03-01','purchase'),(6,3,'2025-01-01','login'),(7,4,NULL,'login'),(8,4,'2024-01-15','logout');",
+      "question": "List the distinct user_id values that have at least one event with a NULL event_date.",
+      "gold": "SELECT DISTINCT user_id FROM events WHERE event_date IS NULL;"
+    },
+    {
+      "id": "etl_039",
+      "category": "date_range",
+      "context": "CREATE TABLE events (event_id INT, user_id INT, event_date TEXT, event_type TEXT);\nINSERT INTO events VALUES (1,1,'2024-01-05','login'),(2,1,'2024-01-06','purchase'),(3,2,'2023-12-31','login'),(4,2,'2024-02-10','login'),(5,3,'2024-03-01','purchase'),(6,3,'2025-01-01','login'),(7,4,NULL,'login'),(8,4,'2024-01-15','logout');",
+      "question": "For events dated within 2024, return each year-month (YYYY-MM) and its event count, ordered by month.",
+      "gold": "SELECT substr(event_date,1,7), COUNT(*) FROM events WHERE event_date BETWEEN '2024-01-01' AND '2024-12-31' GROUP BY substr(event_date,1,7) ORDER BY 1;"
+    },
+    {
+      "id": "etl_040",
+      "category": "aggregate_per_group",
+      "context": "CREATE TABLE events (event_id INT, user_id INT, event_date TEXT, event_type TEXT);\nINSERT INTO events VALUES (1,1,'2024-01-05','login'),(2,1,'2024-01-06','purchase'),(3,2,'2023-12-31','login'),(4,2,'2024-02-10','login'),(5,3,'2024-03-01','purchase'),(6,3,'2025-01-01','login'),(7,4,NULL,'login'),(8,4,'2024-01-15','logout');",
+      "question": "List the user_id values whose events are all of type 'login'.",
+      "gold": "SELECT user_id FROM events GROUP BY user_id HAVING SUM(event_type <> 'login') = 0;"
+    },
+    {
+      "id": "etl_041",
+      "category": "status_mapping",
+      "context": "CREATE TABLE src_tickets (ticket_id INT, status_code TEXT);\nCREATE TABLE status_map (code TEXT, label TEXT);\nCREATE TABLE tgt_tickets (ticket_id INT, status_label TEXT);\nINSERT INTO status_map VALUES ('O','open'),('C','closed'),('P','pending');\nINSERT INTO src_tickets VALUES (1,'O'),(2,'C'),(3,'P'),(4,'C'),(5,'X'),(6,'O');\nINSERT INTO tgt_tickets VALUES (1,'open'),(2,'closed'),(3,'open'),(4,'closed'),(5,'unknown'),(6,'open');",
+      "question": "List the distinct status_code values in src_tickets that have no entry in status_map.",
+      "gold": "SELECT DISTINCT status_code FROM src_tickets WHERE status_code NOT IN (SELECT code FROM status_map);"
+    },
+    {
+      "id": "etl_042",
+      "category": "status_mapping",
+      "context": "CREATE TABLE src_tickets (ticket_id INT, status_code TEXT);\nCREATE TABLE status_map (code TEXT, label TEXT);\nCREATE TABLE tgt_tickets (ticket_id INT, status_label TEXT);\nINSERT INTO status_map VALUES ('O','open'),('C','closed'),('P','pending');\nINSERT INTO src_tickets VALUES (1,'O'),(2,'C'),(3,'P'),(4,'C'),(5,'X'),(6,'O');\nINSERT INTO tgt_tickets VALUES (1,'open'),(2,'closed'),(3,'open'),(4,'closed'),(5,'unknown'),(6,'open');",
+      "question": "List the ticket_id values where the label mapped from src_tickets.status_code via status_map differs from tgt_tickets.status_label (only tickets that have a mapping).",
+      "gold": "SELECT s.ticket_id FROM src_tickets s JOIN status_map m ON s.status_code = m.code JOIN tgt_tickets t ON t.ticket_id = s.ticket_id WHERE m.label <> t.status_label;"
+    },
+    {
+      "id": "etl_043",
+      "category": "aggregate_per_group",
+      "context": "CREATE TABLE src_tickets (ticket_id INT, status_code TEXT);\nCREATE TABLE status_map (code TEXT, label TEXT);\nCREATE TABLE tgt_tickets (ticket_id INT, status_label TEXT);\nINSERT INTO status_map VALUES ('O','open'),('C','closed'),('P','pending');\nINSERT INTO src_tickets VALUES (1,'O'),(2,'C'),(3,'P'),(4,'C'),(5,'X'),(6,'O');\nINSERT INTO tgt_tickets VALUES (1,'open'),(2,'closed'),(3,'open'),(4,'closed'),(5,'unknown'),(6,'open');",
+      "question": "Return each status_label in tgt_tickets and its number of tickets, ordered by status_label.",
+      "gold": "SELECT status_label, COUNT(*) FROM tgt_tickets GROUP BY status_label ORDER BY status_label;"
+    },
+    {
+      "id": "etl_044",
+      "category": "aggregate_per_group",
+      "context": "CREATE TABLE src_tickets (ticket_id INT, status_code TEXT);\nCREATE TABLE status_map (code TEXT, label TEXT);\nCREATE TABLE tgt_tickets (ticket_id INT, status_label TEXT);\nINSERT INTO status_map VALUES ('O','open'),('C','closed'),('P','pending');\nINSERT INTO src_tickets VALUES (1,'O'),(2,'C'),(3,'P'),(4,'C'),(5,'X'),(6,'O');\nINSERT INTO tgt_tickets VALUES (1,'open'),(2,'closed'),(3,'open'),(4,'closed'),(5,'unknown'),(6,'open');",
+      "question": "Return each status_code in src_tickets and its number of tickets, ordered by status_code.",
+      "gold": "SELECT status_code, COUNT(*) FROM src_tickets GROUP BY status_code ORDER BY status_code;"
+    },
+    {
+      "id": "etl_045",
+      "category": "null_check",
+      "context": "CREATE TABLE src_tickets (ticket_id INT, status_code TEXT);\nCREATE TABLE status_map (code TEXT, label TEXT);\nCREATE TABLE tgt_tickets (ticket_id INT, status_label TEXT);\nINSERT INTO status_map VALUES ('O','open'),('C','closed'),('P','pending');\nINSERT INTO src_tickets VALUES (1,'O'),(2,'C'),(3,'P'),(4,'C'),(5,'X'),(6,'O');\nINSERT INTO tgt_tickets VALUES (1,'open'),(2,'closed'),(3,'open'),(4,'closed'),(5,'unknown'),(6,'open');",
+      "question": "How many tickets in tgt_tickets have status_label 'unknown'?",
+      "gold": "SELECT COUNT(*) FROM tgt_tickets WHERE status_label = 'unknown';"
+    },
+    {
+      "id": "etl_046",
+      "category": "referential_integrity",
+      "context": "CREATE TABLE src_tickets (ticket_id INT, status_code TEXT);\nCREATE TABLE status_map (code TEXT, label TEXT);\nCREATE TABLE tgt_tickets (ticket_id INT, status_label TEXT);\nINSERT INTO status_map VALUES ('O','open'),('C','closed'),('P','pending');\nINSERT INTO src_tickets VALUES (1,'O'),(2,'C'),(3,'P'),(4,'C'),(5,'X'),(6,'O');\nINSERT INTO tgt_tickets VALUES (1,'open'),(2,'closed'),(3,'open'),(4,'closed'),(5,'unknown'),(6,'open');",
+      "question": "List the ticket_id values in src_tickets whose status_code has no match in status_map, using a LEFT JOIN approach.",
+      "gold": "SELECT s.ticket_id FROM src_tickets s LEFT JOIN status_map m ON s.status_code = m.code WHERE m.code IS NULL;"
+    },
+    {
+      "id": "etl_047",
+      "category": "missing_records",
+      "context": "CREATE TABLE src_tickets (ticket_id INT, status_code TEXT);\nCREATE TABLE status_map (code TEXT, label TEXT);\nCREATE TABLE tgt_tickets (ticket_id INT, status_label TEXT);\nINSERT INTO status_map VALUES ('O','open'),('C','closed'),('P','pending');\nINSERT INTO src_tickets VALUES (1,'O'),(2,'C'),(3,'P'),(4,'C'),(5,'X'),(6,'O');\nINSERT INTO tgt_tickets VALUES (1,'open'),(2,'closed'),(3,'open'),(4,'closed'),(5,'unknown'),(6,'open');",
+      "question": "List the labels in status_map that never appear as a status_label in tgt_tickets.",
+      "gold": "SELECT label FROM status_map WHERE label NOT IN (SELECT status_label FROM tgt_tickets);"
+    },
+    {
+      "id": "etl_048",
+      "category": "aggregate_reconciliation",
+      "context": "CREATE TABLE src_tickets (ticket_id INT, status_code TEXT);\nCREATE TABLE status_map (code TEXT, label TEXT);\nCREATE TABLE tgt_tickets (ticket_id INT, status_label TEXT);\nINSERT INTO status_map VALUES ('O','open'),('C','closed'),('P','pending');\nINSERT INTO src_tickets VALUES (1,'O'),(2,'C'),(3,'P'),(4,'C'),(5,'X'),(6,'O');\nINSERT INTO tgt_tickets VALUES (1,'open'),(2,'closed'),(3,'open'),(4,'closed'),(5,'unknown'),(6,'open');",
+      "question": "Return the number of src_tickets with status_code 'O' and the number of tgt_tickets with status_label 'open' as two columns.",
+      "gold": "SELECT (SELECT COUNT(*) FROM src_tickets WHERE status_code = 'O'), (SELECT COUNT(*) FROM tgt_tickets WHERE status_label = 'open');"
+    },
+    {
+      "id": "etl_049",
+      "category": "row_count_reconciliation",
+      "context": "CREATE TABLE src_tickets (ticket_id INT, status_code TEXT);\nCREATE TABLE status_map (code TEXT, label TEXT);\nCREATE TABLE tgt_tickets (ticket_id INT, status_label TEXT);\nINSERT INTO status_map VALUES ('O','open'),('C','closed'),('P','pending');\nINSERT INTO src_tickets VALUES (1,'O'),(2,'C'),(3,'P'),(4,'C'),(5,'X'),(6,'O');\nINSERT INTO tgt_tickets VALUES (1,'open'),(2,'closed'),(3,'open'),(4,'closed'),(5,'unknown'),(6,'open');",
+      "question": "Return 1 if src_tickets and tgt_tickets have the same number of rows, otherwise 0.",
+      "gold": "SELECT (SELECT COUNT(*) FROM src_tickets) = (SELECT COUNT(*) FROM tgt_tickets);"
+    },
+    {
+      "id": "etl_050",
+      "category": "status_mapping",
+      "context": "CREATE TABLE src_tickets (ticket_id INT, status_code TEXT);\nCREATE TABLE status_map (code TEXT, label TEXT);\nCREATE TABLE tgt_tickets (ticket_id INT, status_label TEXT);\nINSERT INTO status_map VALUES ('O','open'),('C','closed'),('P','pending');\nINSERT INTO src_tickets VALUES (1,'O'),(2,'C'),(3,'P'),(4,'C'),(5,'X'),(6,'O');\nINSERT INTO tgt_tickets VALUES (1,'open'),(2,'closed'),(3,'open'),(4,'closed'),(5,'unknown'),(6,'open');",
+      "question": "List the ticket_id values that are either unmapped (no status_map entry) or whose mapped label differs from tgt_tickets.status_label, in ascending order.",
+      "gold": "SELECT s.ticket_id FROM src_tickets s LEFT JOIN status_map m ON s.status_code = m.code JOIN tgt_tickets t ON t.ticket_id = s.ticket_id WHERE m.label IS NULL OR m.label <> t.status_label ORDER BY s.ticket_id;"
+    }
+  ]
+}
